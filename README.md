@@ -52,11 +52,12 @@ To run the unit and integration tests:
    pip install -r requirements.txt
    ```
 
-3. **Verify required assets** are present:
+3. **Verify required assets** are present in `assets/`:
    ```
+   assets/
    ├── UncialAntiqua-Regular.ttf    # Font file
    ├── 1.png, 2.png ... 6.png      # Dice tiles
-   ├── R.png, G.png, B.png, P.png, Y.png, W.png  # Color tiles
+   ├── R.png, G.png, B.png, P.png, Y.png, W.png, A.png  # Color/extra tiles
    └── O.png                        # Difficulty balls
    ```
 
@@ -72,17 +73,26 @@ python sagrada_generator.py
 
 This creates a `sagrada_output/` directory with PNG files for each card.
 
-### Custom Card Files
+### Command-line options
 
-Modify the script to use a different input file:
-
-```python
-card_generator = CardGenerator(
-    font_path='UncialAntiqua-Regular.ttf',
-    output_path='my_custom_output',
-    card_file='my_cards.txt'
-)
+```bash
+python sagrada_generator.py [card_file] [-o OUTPUT_DIR] [--font FONT.ttf] [--assets ASSETS_DIR]
 ```
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `card_file` | `card.txt` | Card definition file |
+| `-o`, `--output` | `sagrada_output` | Output directory |
+| `--font` | `assets/UncialAntiqua-Regular.ttf` | Font used for card names |
+| `--assets` | `assets/` | Directory with the tile PNGs |
+
+Example:
+
+```bash
+python sagrada_generator.py my_cards.txt -o my_output
+```
+
+On a validation error the message is printed to stderr and the exit code is 1.
 
 ## Card Format Specification
 
@@ -129,17 +139,15 @@ This creates a card named "Aurora Sagradis" with difficulty 4, saves as `aurora_
 
 ```
 sagrada_generator/
-├── sagrada_generator.py           # Main generator script
+├── sagrada_generator.py           # Generator script and CLI
 ├── card.txt                       # Card definitions
 ├── requirements.txt               # Python dependencies
-├── UncialAntiqua-Regular.ttf     # Font file
-├── {1-6}.png                     # Dice assets
-├── {R,G,B,P,Y,W}.png            # Color tile assets
-├── O.png                         # Ball asset
+├── assets/                        # Font and tile images
+│   ├── UncialAntiqua-Regular.ttf
+│   ├── {1-6}.png                  # Dice
+│   ├── {R,G,B,P,Y,W,A}.png        # Color/extra tiles
+│   └── O.png                      # Difficulty ball
 └── sagrada_output/               # Generated cards (created at runtime)
-    ├── 1A.png
-    ├── 1B.png
-    └── ...
 ```
 
 ## Technical Specifications
@@ -155,11 +163,11 @@ sagrada_generator/
 
 ### Common Issues
 
-**Missing asset files**: Ensure all PNG assets (1-6.png, R.png, G.png, etc.) are in the root directory.
+**Missing asset files**: Ensure all PNG assets (1-6.png, R.png, G.png, etc.) are in `assets/` (or the directory given with `--assets`).
 
-**Font not found**: Verify `UncialAntiqua-Regular.ttf` exists in the project root.
+**Font not found**: Verify `assets/UncialAntiqua-Regular.ttf` exists or pass `--font`.
 
-**Running from another directory**: assets and `card.txt` are resolved relative to the script, so it can be run from any working directory (output goes to `sagrada_output/` in the current one).
+**Running from another directory**: the default assets and `card.txt` are resolved relative to the script, so it can be run from any working directory (output goes to `sagrada_output/` in the current one).
 
 **Permission errors**: Check write permissions for the output directory.
 

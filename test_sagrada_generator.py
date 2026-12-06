@@ -2,11 +2,11 @@
 import unittest
 from unittest.mock import MagicMock, patch, mock_open
 import os
-from sagrada_generator import CardGenerator
+from sagrada_generator import CardGenerator, DEFAULT_FONT, main
 
 class TestCardGenerator(unittest.TestCase):
     def setUp(self):
-        self.font_path = 'UncialAntiqua-Regular.ttf'
+        self.font_path = DEFAULT_FONT
         self.output_path = 'sagrada_output'
         self.card_file = 'card.txt'
         self.generator = CardGenerator(self.font_path, self.output_path, self.card_file)
@@ -90,7 +90,7 @@ class TestValidation(unittest.TestCase):
         card_file = os.path.join(tmp, 'cards.txt')
         with open(card_file, 'w') as f:
             f.write(content)
-        gen = CardGenerator('UncialAntiqua-Regular.ttf', os.path.join(tmp, 'out'), card_file)
+        gen = CardGenerator(DEFAULT_FONT, os.path.join(tmp, 'out'), card_file)
         gen.generate_cards()
         return os.path.join(tmp, 'out')
 
@@ -121,3 +121,16 @@ class TestValidation(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch('builtins.print'):
             with self.assertRaisesRegex(CardGenerationError, "duplicate"):
                 self.run_card(card * 2, tmp)
+
+
+class TestCli(unittest.TestCase):
+    def test_cli_generates_and_reports_errors(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp, patch('builtins.print'):
+            good = os.path.join(tmp, 'good.txt')
+            with open(good, 'w') as f:
+                f.write("C\n1\nRGBRY\nRGBRY\nRGBRY\nRGBRY\nok\n")
+            out = os.path.join(tmp, 'out')
+            self.assertEqual(main([good, '-o', out]), 0)
+            self.assertTrue(os.path.exists(os.path.join(out, 'ok.png')))
+            self.assertEqual(main([os.path.join(tmp, 'missing.txt'), '-o', out]), 1)

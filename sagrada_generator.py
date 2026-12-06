@@ -1,7 +1,12 @@
 from PIL import Image, ImageDraw, ImageFont
+import argparse
 import os
+import sys
 
-ASSET_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ASSET_DIR = os.path.join(BASE_DIR, 'assets')
+DEFAULT_FONT = os.path.join(ASSET_DIR, 'UncialAntiqua-Regular.ttf')
+DEFAULT_CARD_FILE = os.path.join(BASE_DIR, 'card.txt')
 VALID_TILES = set('123456rgbpywaRGBPYWA')
 
 
@@ -91,10 +96,26 @@ class CardGenerator:
             print("✓ Finished")
 
 
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description='Generate Sagrada print-and-play card images from a text file.')
+    parser.add_argument('card_file', nargs='?', default=DEFAULT_CARD_FILE,
+                        help='card definition file (default: card.txt)')
+    parser.add_argument('-o', '--output', default='sagrada_output',
+                        help='output directory (default: sagrada_output)')
+    parser.add_argument('--font', default=DEFAULT_FONT, help='path to the .ttf font')
+    parser.add_argument('--assets', default=ASSET_DIR,
+                        help='directory with the tile PNGs (default: assets/)')
+    args = parser.parse_args(argv)
+
+    generator = CardGenerator(args.font, args.output, args.card_file, asset_dir=args.assets)
+    try:
+        generator.generate_cards()
+    except (CardGenerationError, OSError) as e:
+        print(f'Error: {e}', file=sys.stderr)
+        return 1
+    return 0
+
+
 if __name__ == '__main__':
-    card_generator = CardGenerator(
-        font_path=os.path.join(ASSET_DIR, 'UncialAntiqua-Regular.ttf'),
-        output_path='sagrada_output',
-        card_file=os.path.join(ASSET_DIR, 'card.txt')
-    )
-    card_generator.generate_cards()
+    sys.exit(main())
