@@ -17,7 +17,7 @@ This project evolved from a [BoardGameGeek PowerShell script](https://boardgameg
 
 ## Requirements
 
-- Python 3.6+
+- Python 3.11+
 - PIL/Pillow library
 
 ## Testing
