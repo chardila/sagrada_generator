@@ -15,6 +15,31 @@ class CardGenerationError(Exception):
 
 
 class CardGenerator:
+    DPI = 300
+
+    # Final printed card size
+    CARD_WIDTH_MM = 90
+    CARD_HEIGHT_MM = 80
+
+    # Grid layout
+    ROWS = 4
+    COLUMNS = 5
+    TOP_MARGIN_MM = 2
+    SIDE_MARGIN_MM = 2.5
+    SQUARE_GAP_MM = 2
+    SQUARE_SIZE_MM = (CARD_WIDTH_MM - (SIDE_MARGIN_MM * 2 + SQUARE_GAP_MM * (COLUMNS - 1))) / COLUMNS
+
+    # Distance between the bottom of the grid and the top of the text
+    TEXT_TOP_MARGIN_MM = 3
+    FONT_SIZE = 42
+
+    # Gap between difficulty balls, in pixels
+    BALL_SPACING = 6
+
+    @classmethod
+    def mm_to_px(cls, millimetres):
+        return round(millimetres * cls.DPI / 25.4)
+
     def __init__(self, font_path, output_path, card_file, asset_dir=ASSET_DIR):
         self.font_path = font_path
         self.output_path = output_path
@@ -53,35 +78,53 @@ class CardGenerator:
         self._used_names.add(file_card_name)
 
         try:
-            font = ImageFont.truetype(self.font_path, 42)
+            font = ImageFont.truetype(self.font_path, self.FONT_SIZE)
         except OSError as e:
             raise CardGenerationError(f"Error loading font '{self.font_path}': {e}")
 
-        img = Image.new('RGB', (1055, 934), color='black')
+        card_width = self.mm_to_px(self.CARD_WIDTH_MM)
+        card_height = self.mm_to_px(self.CARD_HEIGHT_MM)
+        square = self.mm_to_px(self.SQUARE_SIZE_MM)
+        gap = self.mm_to_px(self.SQUARE_GAP_MM)
+        top_margin = self.mm_to_px(self.TOP_MARGIN_MM)
+        grid_width = self.COLUMNS * square + (self.COLUMNS - 1) * gap
+        grid_height = self.ROWS * square + (self.ROWS - 1) * gap
+        left_margin = (card_width - grid_width) // 2
+
+        img = Image.new('RGB', (card_width, card_height), color='black')
+        canvas = ImageDraw.Draw(img)
+
+        # Text is positioned by its visible bounding box, so side bearings
+        # and ascent offsets do not shift it.
+        text_bbox = canvas.textbbox((0, 0), text, font)
+        text_width = text_bbox[2] - text_bbox[0]
+        text_height = text_bbox[3] - text_bbox[1]
+        text_top = top_margin + grid_height + self.mm_to_px(self.TEXT_TOP_MARGIN_MM)
+        text_position = ((card_width - text_width) / 2 - text_bbox[0], text_top - text_bbox[1])
 
         try:
             for row, row_line in enumerate(rows):
                 for column, tile in enumerate(row_line):
                     with Image.open(self._asset(f'{tile.upper()}.png')) as tile_image:
-                        (width, height) = tile_image.size
-                        pos = (25 * (column + 1) + width * column, 20 * (row + 1) + height * row)
+                        if tile_image.size != (square, square):
+                            tile_image = tile_image.resize((square, square), Image.LANCZOS)
+                        pos = (left_margin + column * (square + gap),
+                               top_margin + row * (square + gap))
                         img.paste(tile_image, pos)
 
             with Image.open(self._asset(self.ball_image)) as ball:
-                ball_size = ball.size
+                ball_w, ball_h = ball.size
+                # Balls are right-aligned to the grid and centred on the text line
+                ball_y = round(text_top + text_height / 2 - ball_h / 2)
+                ball_x = left_margin + grid_width - ball_w
                 for n_ball in range(total_balls):
-                    img.paste(ball, (995 - n_ball * (ball_size[0] + 6), 820))
+                    img.paste(ball, (ball_x - n_ball * (ball_w + self.BALL_SPACING), ball_y))
         except OSError as e:
             raise CardGenerationError(f"Card '{text}': IOError opening tile image: {e}")
 
         path_card = os.path.join(self.output_path, f'{file_card_name}.png')
-        canvas = ImageDraw.Draw(img)
-        _, _, text_width, text_height = canvas.textbbox((0, 0), text, font)
-        text_position = ((1055 - text_width) / 2, 810)
         canvas.text(text_position, text, font=font, fill='white')
-
-        img = img.resize((1063, 945), Image.LANCZOS)
-        img.save(path_card, dpi=(300, 300))
+        img.save(path_card, dpi=(self.DPI, self.DPI))
 
         print("{filename:>16s}:\t{cardname}".format(filename=file_card_name, cardname=text))
 

@@ -47,12 +47,8 @@ class TestCardGenerator(unittest.TestCase):
         self.assertTrue(mock_image.new.called)
         self.assertTrue(mock_image.open.called)
         
-        # Check if save was called on the image object
-        mock_img_instance = mock_image.new.return_value
-        # The code resizes the image which returns a NEW image instance
-        mock_resized_img = mock_img_instance.resize.return_value
-        mock_resized_img.save.assert_called()
-        
+        mock_image.new.return_value.save.assert_called()
+
     @patch('sagrada_generator.Image')
     @patch('sagrada_generator.ImageDraw')
     @patch('sagrada_generator.ImageFont')
@@ -134,3 +130,25 @@ class TestCli(unittest.TestCase):
             self.assertEqual(main([good, '-o', out]), 0)
             self.assertTrue(os.path.exists(os.path.join(out, 'ok.png')))
             self.assertEqual(main([os.path.join(tmp, 'missing.txt'), '-o', out]), 1)
+
+
+class TestLayout(unittest.TestCase):
+    def test_card_size_is_90x80mm_at_300dpi(self):
+        import tempfile
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as tmp, patch('builtins.print'):
+            card_file = os.path.join(tmp, 'c.txt')
+            with open(card_file, 'w') as f:
+                f.write("Layout\n3\nRGBRY\nRGBRY\nRGBRY\nRGBRY\nl\n")
+            main([card_file, '-o', tmp])
+            with Image.open(os.path.join(tmp, 'l.png')) as img:
+                self.assertEqual(img.size, (1063, 945))
+
+    def test_grid_and_text_fit_inside_card(self):
+        g = CardGenerator
+        square, gap = g.mm_to_px(g.SQUARE_SIZE_MM), g.mm_to_px(g.SQUARE_GAP_MM)
+        grid_w = g.COLUMNS * square + (g.COLUMNS - 1) * gap
+        grid_h = g.ROWS * square + (g.ROWS - 1) * gap
+        self.assertLessEqual(grid_w, g.mm_to_px(g.CARD_WIDTH_MM))
+        text_top = g.mm_to_px(g.TOP_MARGIN_MM) + grid_h + g.mm_to_px(g.TEXT_TOP_MARGIN_MM)
+        self.assertLess(text_top + g.FONT_SIZE, g.mm_to_px(g.CARD_HEIGHT_MM))
