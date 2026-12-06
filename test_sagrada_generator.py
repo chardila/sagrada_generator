@@ -83,3 +83,41 @@ class TestCardGenerator(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestValidation(unittest.TestCase):
+    def run_card(self, content, tmp):
+        card_file = os.path.join(tmp, 'cards.txt')
+        with open(card_file, 'w') as f:
+            f.write(content)
+        gen = CardGenerator('UncialAntiqua-Regular.ttf', os.path.join(tmp, 'out'), card_file)
+        gen.generate_cards()
+        return os.path.join(tmp, 'out')
+
+    def test_many_cards_no_recursion_error(self):
+        import tempfile
+        card = "C\n1\nRGBRY\nRGBRY\nRGBRY\nRGBRY\nn{}\n"
+        import sys
+        old = sys.getrecursionlimit()
+        sys.setrecursionlimit(len(__import__('inspect').stack()) + 80)
+        try:
+            with tempfile.TemporaryDirectory() as tmp, patch('builtins.print'):
+                out = self.run_card(''.join(card.format(i) for i in range(150)), tmp)
+                self.assertEqual(len(os.listdir(out)), 150)
+        finally:
+            sys.setrecursionlimit(old)
+
+    def test_invalid_row_reports_card(self):
+        import tempfile
+        from sagrada_generator import CardGenerationError
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(CardGenerationError, "Card 'Bad'.*invalid row"):
+                self.run_card("Bad\n1\nRGBRX\nRGBRY\nRGBRY\nRGBRY\nbad\n", tmp)
+
+    def test_duplicate_filename(self):
+        import tempfile
+        from sagrada_generator import CardGenerationError
+        card = "C\n1\nRGBRY\nRGBRY\nRGBRY\nRGBRY\nsame\n"
+        with tempfile.TemporaryDirectory() as tmp, patch('builtins.print'):
+            with self.assertRaisesRegex(CardGenerationError, "duplicate"):
+                self.run_card(card * 2, tmp)
