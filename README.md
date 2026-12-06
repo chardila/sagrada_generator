@@ -1,6 +1,6 @@
 # Sagrada Card Generator
 
-A Python-based card generator for creating print-and-play (PnP) cards for the Sagrada board game. This tool generates professional-quality PNG images with precise layouts, bleed margins, and 300 DPI resolution suitable for commercial printing.
+A Python-based card generator for creating print-and-play (PnP) cards for the Sagrada board game. This tool generates professional-quality PNG images with precise layouts and 300 DPI resolution suitable for printing.
 
 ## Features
 
@@ -13,7 +13,7 @@ A Python-based card generator for creating print-and-play (PnP) cards for the Sa
 
 ## Project Origin
 
-This project evolved from a [BoardGameGeek PowerShell script](https://boardgamegeek.com/filepage/219948/sagrada-card-generator), was [migrated to Python](https://gitlab.com/jirsis/sagrada-generator), and enhanced with additional features. It includes the complete collection of Sagrada promos and packs as listed in this [BGG reference](https://boardgamegeek.com/thread/2737742/list-all-sagrada-promos-and-packs).
+This project evolved from a [BoardGameGeek PowerShell script](https://boardgamegeek.com/filepage/219948/sagrada-card-generator), was [migrated to Python](https://gitlab.com/jirsis/sagrada-generator), and enhanced with additional features. The millimetre-based layout and the text-positioning fix were adapted from the [pabnas/sagrada_generator](https://github.com/pabnas/sagrada_generator) fork. It includes the complete collection of Sagrada promos and packs as listed in this [BGG reference](https://boardgamegeek.com/thread/2737742/list-all-sagrada-promos-and-packs).
 
 ## Requirements
 
@@ -142,6 +142,10 @@ sagrada_generator/
 ├── sagrada_generator.py           # Generator script and CLI
 ├── card.txt                       # Card definitions
 ├── requirements.txt               # Python dependencies
+├── test_sagrada_generator.py      # Unit tests
+├── test_smoke.py                  # End-to-end smoke test
+├── minitourney_rules/             # Mini-tournament rules images
+├── .github/workflows/             # CI (pytest on push and pull requests)
 ├── assets/                        # Font and tile images
 │   ├── UncialAntiqua-Regular.ttf
 │   ├── {1-6}.png                  # Dice
@@ -152,11 +156,13 @@ sagrada_generator/
 
 ## Technical Specifications
 
-- **Card Dimensions**: 1063×945 pixels (90×80 mm at 300 DPI), rendered from a 1055×934 canvas
+- **Card Dimensions**: 90×80 mm at 300 DPI (1063×945 pixels), no bleed
 - **Print Resolution**: 300 DPI
-- **Grid Layout**: 4 rows × 5 columns
-- **Spacing**: 25px horizontal, 20px vertical
-- **Typography**: 42px UncialAntiqua, centered, white text
+- **Grid Layout**: 4 rows × 5 columns, centered horizontally
+- **Layout units**: defined in millimetres (class constants in `CardGenerator`) and converted to pixels at 300 DPI
+- **Tiles**: 15.4 mm squares (182 px) with a 2 mm gap and a 2 mm top margin; tile PNGs of any other size are resized to fit, so they should be square
+- **Typography**: 42px UncialAntiqua, white, centered by its visible bounding box and placed 3 mm below the grid
+- **Difficulty balls**: right-aligned to the grid and vertically centered on the card name
 - **Output Format**: PNG with embedded DPI metadata
 
 ## Troubleshooting
