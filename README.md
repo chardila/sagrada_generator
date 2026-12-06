@@ -4,7 +4,7 @@ A Python-based card generator for creating print-and-play (PnP) cards for the Sa
 
 ## Features
 
-- 🎨 **Professional Print Quality**: 300 DPI output with 5mm bleed margins
+- 🎨 **Professional Print Quality**: 300 DPI output (90×80 mm cards)
 - 🎲 **Complete Tile System**: Support for numbered dice (1-6) and colored constraint tiles
 - 📐 **Precise Layout**: 4×5 grid positioning with proper spacing
 - 🎯 **Difficulty Indicators**: Visual ball system for card difficulty rating
@@ -104,6 +104,7 @@ w5w4w            ← Row 4: 5 characters
 |-----------|-----------|------------|
 | `1`-`6`   | Numbered dice | `1.png` - `6.png` |
 | `w`       | White/empty space | `W.png` |
+| `a`       | Extra tile (used by some promo cards) | `A.png` |
 | `r`       | Red constraint | `R.png` |
 | `g`       | Green constraint | `G.png` |
 | `b`       | Blue constraint | `B.png` |
@@ -143,7 +144,7 @@ sagrada_generator/
 
 ## Technical Specifications
 
-- **Card Dimensions**: 1055×934 pixels base + 59px bleed (1173×1052 total)
+- **Card Dimensions**: 1063×945 pixels (90×80 mm at 300 DPI), rendered from a 1055×934 canvas
 - **Print Resolution**: 300 DPI
 - **Grid Layout**: 4 rows × 5 columns
 - **Spacing**: 25px horizontal, 20px vertical
@@ -158,21 +159,26 @@ sagrada_generator/
 
 **Font not found**: Verify `UncialAntiqua-Regular.ttf` exists in the project root.
 
+**Running from another directory**: assets and `card.txt` are resolved relative to the script, so it can be run from any working directory (output goes to `sagrada_output/` in the current one).
+
 **Permission errors**: Check write permissions for the output directory.
 
 **Invalid card format**: Ensure each card has exactly 7 lines and grid rows have 5 characters each.
 
 ### Error Messages
 
-- `CardGenerationError`: Check the specific error message for details
-- `IOError opening tile image`: Missing PNG asset file
-- `Error loading font`: Missing or corrupted font file
-- `Invalid tile layout`: Incorrect grid format in card definition
+All errors are raised as `CardGenerationError` and name the offending card:
+
+- `difficulty must be a number`: the second line of a card is not an integer
+- `invalid row '...'`: a grid row is not exactly 5 valid tile characters
+- `missing output filename` / `duplicate output filename`: the last line of a card is empty or already used by another card (each file name must be unique, otherwise one card would overwrite the other)
+- `IOError opening tile image`: missing PNG asset file
+- `Error loading font`: missing or corrupted font file
 
 ## Contributing
 
 When adding new cards:
-1. Follow the 7-line format exactly
+1. Follow the 7-line format exactly, with a unique output filename
 2. Test with a small batch before adding many cards
 3. Verify all referenced tile characters have corresponding PNG assets
 4. Use descriptive but concise card names
